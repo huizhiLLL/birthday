@@ -1,0 +1,3 @@
+.debug { position: fixed; z-index: 5; right: 10px; bottom: 10px; bottom: max(10px, env(safe-area-inset-bottom)); font: 13px/1.5 system-ui, sans-serif; max-width: calc(100% - 20px); background: #fff8e9; color: #292f28; border: 1px solid #876645; box-shadow: 0 3px 12px #392e2740; }
+.debug summary { cursor: pointer; padding: 6px 10px; }
+.debug-fields { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
