@@ -1,0 +1,37 @@
+# Dependencies and package manager caches
+node_modules/
+.pnpm-store/
+
+# Build outputs and tool caches
+dist/
+dist-*/
+.vite/
+.cache/
+.wrangler/
+.vercel/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+!.dev.vars.*.example
+*.local
+*.pem
+*.key
+
+# Logs and local tooling
+*.log
+__pycache__/
+*.py[cod]
+*.blend[0-9]*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

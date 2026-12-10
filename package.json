@@ -1,0 +1,12 @@
+{
+  "name": "birthday-gifts",
+  "private": true,
+  "packageManager": "pnpm@12.6.0",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "scripts": {
+    "dev:ghj": "pnpm --filter birthday-ghj run dev",
+    "dev:ljj": "pnpm --filter birthday-ljj run dev",
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test"
+  }
+}
