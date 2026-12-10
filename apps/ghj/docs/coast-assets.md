@@ -15,3 +15,5 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/bui
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python scripts/render-postcard.py -- src/assets/coast
 ```
+
+贺卡使用 `src/assets/coast/qr-huijie.png` 作为正式二维码。如果站点地址变化，替换该图片后重新导出并扫描一张贺卡确认。
