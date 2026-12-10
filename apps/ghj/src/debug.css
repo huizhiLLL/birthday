@@ -1,0 +1,8 @@
+#dev-tools { position: fixed; bottom: max(19px, calc(env(safe-area-inset-bottom) + 8px)); right: max(21px, calc(env(safe-area-inset-right) + 8px)); z-index: 10; color: #e4e4dd; font: 12px/1.35 system-ui, sans-serif; max-width: calc(100vw - 42px); }
+#dev-tools summary { min-height: 38px; min-width: 56px; display: grid; place-items: center; margin-left: auto; width: max-content; cursor: pointer; border: 1px solid #77979880; background: #132b37; padding: 5px 10px; }
+#dev-tools summary::-webkit-details-marker { display: none; }
+.debug-controls { position: absolute; width: min(280px, calc(100vw - 42px)); bottom: 43px; right: 0; max-height: calc(100vh - 80px); max-height: calc(100svh - 80px); overflow: auto; border: 1px solid #77979880; background: #0c202af5; display: grid; gap: 9px; padding: 12px; }
+.debug-controls :is(input, select, textarea, button) { background: #152e39; border: 1px solid #608086; color: #e4e4dd; min-height: 30px; padding: 3px 6px; }
+.debug-controls label { display: grid; gap: 4px; }
+.debug-controls textarea { width: 100%; resize: vertical; }
+.debug-controls .debug-row { display: flex; gap: 8px; }
