@@ -1,23 +1,11 @@
-// 车轮、道路和贺卡共用同一套矢量几何。
-export const routeStart = [120, 552];
-const routeCurve = 'C225 493 338 565 458 511 C568 461 428 417 536 380 C615 352 711 366 753 310';
-const road = `M-82 714 C32 621 59 587 ${routeStart.join(' ')} ${routeCurve}`;
-export const route = `M${routeStart.join(' ')} ${routeCurve}`;
-export const stops = [0, 0, 0.16, 0.34, 0.485, 0.485];
-export const opening = { x: 278, y: 464, zoom: 3.62 };
-const radius = 42;
-const traceY = opening.y - opening.zoom * radius;
+export const sceneWidth = 900;
+export const sceneHeight = 660;
+export const tireRadius = 42;
+export const wheelbase = 112;
+export const stops = [0, 182, 392, 622, 880, 880];
+export const parked = { x: 178, y: 526, scale: 1.06, rotation: 0 };
+export const cardPose = { ...parked, x: 290, rotation: 38 };
 const inkSpots = ['#dac06d', '#f6e4b2', '#a96a42', '#f7eccd'];
-
-export const lead = `M${opening.x} ${traceY} C319 308 360 324 399 344 C412 351 419 344 426 335`;
-const initialsInk = 'M426 335 L426 411 Q426 436 448 436 H477 M485 335 H539 M522 335 V405 Q522 436 497 436 Q479 436 479 416 M560 335 H614 M597 335 V404 Q597 436 572 436 Q552 436 552 416';
-export const traceExit = `M552 416 C552 459 611 450 622 474 C638 519 530 537 458 511 C338 565 225 493 ${routeStart.join(' ')}`;
-
-function initialsPaths(initials) {
-  // 预留给原始姓名缩写的手写笔画。改名时，从所设缩写的轮廓描出。
-  if (initials === 'LJJ') return `<path id="ink-letters" d="${initialsInk}"/>`;
-  return '<text id="ink-type" x="422" y="435" font-size="112" font-family="Georgia, serif" letter-spacing="4"/>';
-}
 
 function noise(seed) {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
@@ -47,51 +35,89 @@ function cypress(x, y, scale) {
   </g>`;
 }
 
+function orchardTree(x, y, size, seed) {
+  const foliage = ['#87945c', '#a3a66d', '#6d8554', '#969b62'];
+  const crowns = Array.from({ length: 12 }, (_, i) => {
+    const cx = (noise(seed + i * 3) - .5) * 97;
+    const cy = -73 - noise(seed + i * 3 + 1) * 52 + Math.abs(cx) * .5;
+    const rx = 17 + noise(seed + i * 3 + 2) * 23;
+    return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx * .65}" fill="${foliage[i % 4]}"/>`;
+  }).join('');
+  return `<g transform="translate(${x} ${y}) scale(${size})">
+    <ellipse cx="12" cy="0" rx="60" ry="8" fill="#51673e" opacity=".24"/>
+    <path d="M-8 0Q1-31-5-80L2-87Q11-56 6-37L10 0Z" fill="#7a6749"/>
+    <path d="M0-34Q-15-48-24-77M2-47Q21-54 27-86" fill="none" stroke="#7b684c" stroke-width="3"/>
+    ${crowns}
+    <path d="M-42-93q7-6 16-2m20-22q15-7 26 1m3 20q13-9 27 0" fill="none" stroke="#ded197" stroke-width="1.7" opacity=".55"/>
+  </g>`;
+}
+
+function stoneWall() {
+  const stones = Array.from({ length: 3 }, (_, row) => Array.from({ length: 25 }, (_, i) => {
+    const x = 1010 + i * 27 + (row % 2) * 9;
+    const y = 508 - row * 12 + noise(i + 542) * 12;
+    const fill = ['#a49673', '#b9aa87', '#c1b495', '#8c8162'][Math.floor(noise(i * 3 + row) * 4)];
+    return `<path d="M${x} ${y}l3-8 18-3 6 7-2 8-23 1Z" fill="${fill}"/>`;
+  }).join('')).join('');
+  return `<path d="M1010 523l0-23 79-13 127 1 70 5 212-2 171 4v30Z" fill="#8b8265"/>${stones}`;
+}
+
+function fence() {
+  return `<path d="M450 475C510 462 575 478 635 468l124-4m-307 19q99-16 190-6l115-6" fill="none" stroke="#a0895b" stroke-width="2"/>
+    <path d="M452 468v29m55-37v32m54-30v33m55-33v29m69-35v28m70-27v29" stroke="#8d7853" stroke-width="3"/>`;
+}
+
 export function landscape() {
   return `<defs>
-    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox">
-      <stop offset="0" stop-color="#f7efdb"/><stop offset=".39" stop-color="#f7efdb"/><stop offset=".74" stop-color="#f2dbad"/><stop offset="1" stop-color="#e4c69b"/>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".43" stop-color="#f7efdb"/><stop offset=".75" stop-color="#f2deb1"/><stop offset="1" stop-color="#e5caa0"/>
     </linearGradient>
-    <linearGradient id="near-field" x2="0" y2="1">
-      <stop stop-color="#b7b67e"/><stop offset="1" stop-color="#839363"/>
-    </linearGradient>
-    <linearGradient id="road-edge" x2=".9" y2="0"><stop stop-color="#bb9b6e"/><stop offset="1" stop-color="#ceb887"/></linearGradient>
-    <radialGradient id="sun-wash"><stop stop-color="#fff0bc" stop-opacity=".9"/><stop offset="1" stop-color="#fff0bc" stop-opacity="0"/></radialGradient>
-    <linearGradient id="engraving" x2="0" y2="1"><stop stop-color="#d1ae75"/><stop offset="1" stop-color="#93613c"/></linearGradient>
+    <linearGradient id="verge" x2="0" y2="1"><stop stop-color="#b6b47a"/><stop offset="1" stop-color="#88935e"/></linearGradient>
+    <linearGradient id="gravel" x2="0" y2="1"><stop stop-color="#bd9f72"/><stop offset=".18" stop-color="#dbc192"/><stop offset=".65" stop-color="#ead4a9"/><stop offset="1" stop-color="#c7a678"/></linearGradient>
+    <radialGradient id="sun-wash"><stop stop-color="#ffedbb" stop-opacity=".95"/><stop offset="1" stop-color="#ffedbb" stop-opacity="0"/></radialGradient>
+    <pattern id="road-grain" width="171" height="47" patternUnits="userSpaceOnUse">
+      <path d="M9 9h7m15 16h3m7-15h13m20 22h11m9-17h7m12 13h3m43-3h9m-31 15h6m-12-31h2M4 40h5" fill="none" stroke="#99805a" stroke-linecap="round" opacity=".32"/>
+      <path d="M11 21h16m27 13h17m30-16h7m27 3h18m-7 22h8M40 42h8" fill="none" stroke="#f5e1bb" stroke-linecap="round" opacity=".7"/>
+    </pattern>
   </defs>
   <path fill="url(#sky)" d="M0 0h900v660H0z"/>
-  <g id="distance">
-    <circle cx="598" cy="292" r="143" fill="url(#sun-wash)"/>
-    <circle cx="598" cy="292" r="42" fill="#f5d99b" opacity=".82"/>
-    <path d="M502 255q36-8 73-4m69 39q42-9 102-4m-179 24q44-7 77-4M189 307q53-8 86-4m-148 29q32-7 55-5" fill="none" stroke="#fff6dc" stroke-width="1.5" opacity=".82"/>
-    <path d="M0 415C133 326 195 362 281 386C395 420 450 350 530 337C591 328 640 360 704 348C773 335 834 285 900 306V660H0Z" fill="#c6bd91"/>
-    <path d="M0 409C154 369 203 422 326 408S469 364 552 380S756 390 800 369S868 347 900 349V660H0Z" fill="#a8a778"/>
-    <path d="M0 435C138 403 235 449 371 410S499 383 596 413S744 402 819 387S881 389 900 381V660H0Z" fill="#939763"/>
-    <path d="M0 454C114 411 211 462 332 447S477 401 548 409S651 465 736 427S841 390 900 427V660H0Z" fill="url(#near-field)"/>
-    <path d="M752 310q20 -17 51 -21" fill="none" stroke="#ddc99d" stroke-width="3"/>
-    <g transform="translate(675 361)">
-      <path d="M-5 14Q24 5 62 11" fill="none" stroke="#70744d" opacity=".4"/>
-      <path d="M0-12H31V10H0Z" fill="#e6ce9d"/><path d="M31-12l13 2v17l-13 3" fill="#b7a178"/>
-      <path d="M-5-12L7-25h23l16 15l-15-2Z" fill="#a3614b"/>
-      <path d="M10-5h6v5h-6zM22 0h5v10h-5z" fill="#826f53"/>
-    </g>
-    ${cypress(661, 365, 0.64)}${cypress(654, 367, 0.43)}${cypress(723, 365, 0.67)}
-    <path d="M16 467C124 431 247 472 343 450S462 419 495 424M1 482C145 443 243 492 364 460M580 425C653 451 684 468 754 445S873 427 900 443M643 473C730 473 793 440 900 462" fill="none" stroke="#e0ca8e" stroke-width="2" opacity=".68"/>
-    <path d="M610 493C760 476 811 451 900 480M582 504C695 510 797 475 900 496M649 530C767 510 840 513 900 539" fill="none" stroke="#697e59" opacity=".47" stroke-width="1.1"/>
-    <path d="M0 536C52 511 117 498 176 504M0 550C63 524 105 519 158 517M0 517C76 483 151 487 196 491" fill="none" stroke="#e1cc92" opacity=".55" stroke-width="1"/>
+  <circle cx="686" cy="319" r="128" fill="url(#sun-wash)"/>
+  <circle cx="686" cy="319" r="37" fill="#f6dca1"/>
+  <g id="far-view">
+    <path d="M470 319h113m-61 16h113m103-15h81M149 360h79m620-27h134" fill="none" stroke="#fff3d8" stroke-width="1.6" opacity=".8"/>
+    <path d="M0 418C140 364 228 392 336 404S522 369 632 373S786 406 860 383S1030 350 1240 392V660H0Z" fill="#c7bf94"/>
+    <path d="M0 440C167 389 224 461 422 419S601 403 705 425S879 375 994 404S1133 418 1240 394V660H0Z" fill="#a4a778"/>
   </g>
-  <path id="road" d="${road}" fill="none" stroke="url(#road-edge)" stroke-width="26"/>
-  <path d="${road}" fill="none" stroke="#e5ca97" stroke-width="21"/>
-  <path d="${road}" fill="none" stroke="#f4dfae" stroke-width="12" opacity=".54"/>
-  <path d="M0 608C102 569 209 623 334 605C470 585 513 545 624 549C720 553 826 508 900 535V660H0Z" fill="#95a16c" opacity=".45"/>
-  <path d="M0 637C70 613 132 608 208 625C338 655 444 575 545 585C660 595 739 550 900 588V660H0Z" fill="#73875e" opacity=".71"/>
-  <path d="M46 653C146 612 193 666 305 643S481 591 576 608M543 609q140 2 233-24t124 5" fill="none" stroke="#bac18a" opacity=".74"/>
-  ${grassPatch(18, 584, 110, 29, 12)}${grassPatch(155, 607, 140, 38, 160)}
-  ${grassPatch(321, 641, 185, 38, 370)}${grassPatch(558, 599, 190, 39, 575)}
-  ${grassPatch(762, 562, 178, 30, 790)}${grassPatch(349, 483, 120, 23, 955)}
-  ${grassPatch(574, 481, 98, 21, 1080)}${grassPatch(69, 500, 109, 16, 1190)}
-  <g fill="none" stroke="#75805b" opacity=".8" stroke-linecap="round">
-    <path d="M731 326q7-6 13 0q6-6 12-2M759 311q4-3 8 1q5-4 9-1"/>
+  <g id="field-view">
+    <path d="M0 459C112 422 211 461 338 442S498 422 586 450S742 448 839 442S1038 433 1130 449S1250 416 1350 442V660H0Z" fill="url(#verge)"/>
+    <path d="M0 490q163-48 327-22t338-5t345-7t347 11M0 504q168-38 348-16t361-5t384-7t268 12" fill="none" stroke="#d7ce96" opacity=".57" stroke-width="2"/>
+    ${cypress(406, 468, .47)}${cypress(423, 468, .55)}${cypress(440, 468, .43)}
+    ${orchardTree(590, 475, .47, 33)}${orchardTree(661, 477, .42, 71)}${orchardTree(717, 478, .46, 19)}
+    <path d="M533 334q7-6 13 0q6-6 12-2m7-9q4-3 8 1q5-4 9-1" fill="none" stroke="#7e815d" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <g id="roadside-view">
+    ${fence()}
+    ${orchardTree(754, 517, .73, 40)}${orchardTree(896, 507, .64, 210)}${orchardTree(946, 501, .49, 2)}
+    ${stoneWall()}
+    <g id="milestone" transform="translate(877 490) rotate(-4)" opacity="0">
+      <path d="M-1 48V0" stroke="#745f43" stroke-width="4"/>
+      <path d="M-24-16q24-4 49 0v36h-49z" fill="#f2dfb4" stroke="#967753" stroke-width="1.2"/>
+      <path d="M-20-12h40v28h-40z" fill="none" stroke="#b8986d" stroke-width=".65"/>
+      <text id="mile-number" x="0" y="10" text-anchor="middle" font-family="Georgia, serif" font-size="21" fill="#71483b"/>
+    </g>
+    ${grassPatch(73, 521, 140, 24, 190)}${grassPatch(355, 523, 146, 29, 138)}
+    ${grassPatch(540, 520, 135, 25, 270)}${grassPatch(620, 522, 109, 21, 810)}
+    ${grassPatch(1063, 523, 120, 24, 759)}${grassPatch(1309, 520, 175, 29, 1171)}
+  </g>
+  <path d="M0 534C210 524 327 531 476 534S717 531 900 527V623C636 627 549 612 358 623S156 618 0 627Z" fill="url(#gravel)"/>
+  <path d="M0 546C218 536 300 542 462 545S748 546 900 542M0 612Q189 602 370 612T710 606Q805 607 900 612" fill="none" stroke="#f1d9ad" opacity=".72" stroke-width="2.4"/>
+  <path id="moving-road" fill="url(#road-grain)" d="M0 541h900v72H0Z"/>
+  <g id="foreground-view">
+    <path d="M0 638C141 620 192 653 333 636S520 611 654 638S845 610 1000 636S1205 613 1360 637S1575 615 1840 636S2000 615 2140 633V660H0Z" fill="#7b8d5b"/>
+    <path d="M0 655Q180 636 315 650T590 644T860 650t278-2t315 3t338-3" fill="none" stroke="#b9bd83" opacity=".71"/>
+    ${grassPatch(80, 656, 170, 31, 12)}${grassPatch(348, 650, 162, 26, 140)}
+    ${grassPatch(589, 655, 168, 32, 655)}${grassPatch(789, 648, 210, 31, 1203)}
+    ${grassPatch(1060, 649, 215, 33, 32)}${grassPatch(1320, 659, 190, 28, 1280)}${grassPatch(1535, 648, 170, 27, 890)}${grassPatch(1735, 652, 210, 31, 250)}
   </g>`;
 }
 
@@ -110,14 +136,12 @@ function wheel(id, x) {
       <g stroke="#566255" stroke-width=".58" opacity=".82">${spokes}</g>
       <path d="M-10-39a40 40 0 0 1 17 0" fill="none" stroke="#b48058" stroke-width="1.6"/>
       <circle r="4.3" fill="#3c4e3e"/><circle r="1.9" fill="#d9bf87"/>
-      ${x === 0 ? '<circle id="wheel-pin" cy="-42" r="2.5" fill="#c08550"/>' : ''}
     </g>
   </g>`;
 }
 
 export function bicycle() {
   return `<g id="bicycle">
-    <ellipse id="bike-shadow" cx="57" cy="43" rx="104" ry="7" fill="#48583f" opacity=".19"/>
     ${wheel('rear-wheel', 0)}${wheel('front-wheel', 112)}
     <g id="bike-frame" stroke-linecap="round" stroke-linejoin="round">
       <path d="M0 0L43-53L59 0L0 0M43-53L89-52L59 0M89-52l23 52" fill="none" stroke="#694837" stroke-width="6.4"/>
@@ -135,27 +159,16 @@ export function bicycle() {
   </g>`;
 }
 
-export function sceneMarkup(initials) {
+export function sceneMarkup() {
   return `${landscape()}
-    <g id="milestone" opacity="0" transform="translate(386 477) rotate(-5)">
-      <path d="M-1 47V0" stroke="#745f43" stroke-width="4"/>
-      <path d="M-24-16q24-4 49 0v36h-49z" fill="#f2dfb4" stroke="#967753" stroke-width="1.2"/>
-      <path d="M-20-12h40v28h-40z" fill="none" stroke="#b8986d" stroke-width=".65"/>
-      <text id="mile-number" x="0" y="10" text-anchor="middle" font-family="Georgia, serif" font-size="21" fill="#71483b"/>
-    </g>
-    <rect id="paper-wash" width="900" height="660" fill="#f7efdb" opacity=".8"/>
-    ${bicycle()}
-    <g id="signature" fill="none" stroke="url(#engraving)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity="0">
-      <path id="ink-lead" d="${lead}"/>
-      ${initialsPaths(initials)}
-      <path id="ink-exit" d="${traceExit}" stroke="#d3aa70"/>
-      <circle id="ink-tip" r="3" stroke="none" fill="#b47745"/>
-    </g>`;
+    <ellipse id="bike-shadow" rx="101" ry="7" fill="#605139" opacity=".23"/>
+    ${bicycle()}`;
 }
 
-export function cardArt() {
+export function cardArt(use3d = false) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 220 900 440" width="900" height="440">
     ${landscape()}
-    <g transform="translate(239 535) rotate(3) scale(1.02)">${bicycle()}</g>
+    <ellipse cx="${cardPose.x + 57}" cy="570" rx="99" ry="7" fill="#605139" opacity=".23"/>
+    ${use3d ? '' : `<g transform="translate(${cardPose.x} ${cardPose.y}) scale(${cardPose.scale})">${bicycle()}</g>`}
   </svg>`;
 }
