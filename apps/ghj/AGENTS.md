@@ -28,3 +28,7 @@ pnpm --filter birthday-ghj preview
 `pnpm --filter birthday-ghj build` 可以生成静态预览，构建目录是 `apps/ghj/dist/`，其中没有调试面板。正式上线前确认所有文字、年龄、落款和最终 HTTPS 地址，再运行 `pnpm --filter birthday-ghj build:release`，它会检查正式配置是否齐全。
 
 贺卡提供 1440 × 2160 PNG 下载。微信内可点 **查看原图**，在全屏图片上长按保存。上线验收时，应使用目标微信版本实测长按保存，并扫描保存后的 PNG，确认回到正式页面。
+
+## 正式站点
+
+Cloudflare Pages 项目为 `birthday-huijie`，公开地址为 `https://huijie.huizhi.ink/`。推送 `main` 时由 Pages 按路径触发构建。

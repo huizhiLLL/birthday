@@ -33,3 +33,7 @@ pnpm --filter birthday-ljj preview
 - `illustration.js` 维护 SVG 风景、单车和道路几何，旅程和导出的纪念卡共用插画。
 - `scene.js` 处理轮缘笔迹、镜头拉开和自行车沿道路移动。`main.js` 负责站点披露、输入锁与后台收帧。开启减少动态效果时，输入后直接停在下一站。
 - `card.js` 在打开纪念卡时按需加载，负责排版、二维码和 Canvas PNG 导出。
+
+## 正式站点
+
+Cloudflare Pages 项目为 `birthday-jiajin`，公开地址为 `https://jiajin.huizhi.ink/`。推送 `main` 时由 Pages 按路径触发构建。
