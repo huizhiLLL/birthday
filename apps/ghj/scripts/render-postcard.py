@@ -84,12 +84,26 @@ moon.data.energy = 1.6
 moon.data.color = (.78, .86, 1)
 
 bpy.ops.object.light_add(type='POINT', location=(0, -1.2, 10.95))
-bpy.context.object.data.energy = 620
+bpy.context.object.data.energy = 1100
 bpy.context.object.data.shadow_soft_size = .67
 bpy.context.object.data.color = (1, .52, .19)
 panes = bpy.data.materials.get('Lantern panes').node_tree.nodes.get('Principled BSDF')
 panes.inputs['Emission Color'].default_value = (1, .57, .22, 1)
-panes.inputs['Emission Strength'].default_value = 4.7
+panes.inputs['Emission Strength'].default_value = 9.0
+
+# Keep the lantern bloom in the rendered asset so preview and export share it.
+compositor = bpy.data.node_groups.new('Postcard lantern bloom', 'CompositorNodeTree')
+scene.compositing_node_group = compositor
+compositor.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+render = compositor.nodes.new('CompositorNodeRLayers')
+glare = compositor.nodes.new('CompositorNodeGlare')
+glare.inputs['Type'].default_value = 'Fog Glow'
+glare.inputs['Threshold'].default_value = 2.2
+glare.inputs['Strength'].default_value = .78
+glare.inputs['Size'].default_value = .46
+output = compositor.nodes.new('NodeGroupOutput')
+compositor.links.new(render.outputs['Image'], glare.inputs['Image'])
+compositor.links.new(glare.outputs['Image'], output.inputs['Image'])
 
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 20

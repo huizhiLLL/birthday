@@ -1,6 +1,6 @@
-import QRCode from 'qrcode';
 import { hasAge, publicUrl } from './config.js';
 import { paintScene } from './scene.js';
+import qrUrl from './assets/coast/qr-huijie.png?url';
 
 const width = 1440;
 const height = 2160;
@@ -55,28 +55,31 @@ function wrap(ctx, text, maxWidth) {
   return lines;
 }
 
-function drawQr(ctx, url, x, y) {
-  const { modules } = QRCode.create(url, { errorCorrectionLevel: 'M' });
-  const quiet = 4;
-  const step = Math.floor(182 / (modules.size + quiet * 2));
-  // Keep every module on the pixel grid, including the four-module quiet zone.
-  if (step < 3) throw new Error('正式网址太长，请使用更短的链接。');
-  const side = step * (modules.size + quiet * 2);
-  const left = x + Math.floor((182 - side) / 2);
-  const top = y + Math.floor((182 - side) / 2);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(left, top, side, side);
-  ctx.fillStyle = '#121b21';
-  for (let row = 0; row < modules.size; row++) {
-    for (let col = 0; col < modules.size; col++) {
-      if (modules.get(row, col)) ctx.fillRect(left + (col + quiet) * step, top + (row + quiet) * step, step, step);
-    }
-  }
+function drawLanternGlow(ctx) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const halo = ctx.createRadialGradient(947, 1168, 8, 947, 1168, 185);
+  halo.addColorStop(0, 'rgba(255,220,150,.58)');
+  halo.addColorStop(.2, 'rgba(255,185,92,.28)');
+  halo.addColorStop(.52, 'rgba(245,145,62,.08)');
+  halo.addColorStop(1, 'rgba(245,145,62,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(730, 960, 434, 416);
+
+  ctx.globalCompositeOperation = 'lighter';
+  const core = ctx.createRadialGradient(947, 1168, 0, 947, 1168, 64);
+  core.addColorStop(0, 'rgba(255,245,208,.72)');
+  core.addColorStop(.25, 'rgba(255,213,137,.25)');
+  core.addColorStop(1, 'rgba(255,186,98,0)');
+  ctx.fillStyle = core;
+  ctx.fillRect(870, 1090, 154, 156);
+  ctx.restore();
 }
 
-export function drawCard(ctx, gift, postcard) {
+export function drawCard(ctx, gift, postcard, qr) {
   if (postcard) ctx.drawImage(postcard, 0, 0, width, height);
   else paintScene(ctx, width, height, { light: 0.89, time: 4.1, card: true });
+  if (postcard) drawLanternGlow(ctx);
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#ad987366';
   ctx.strokeRect(56, 56, width - 112, height - 112);
@@ -111,8 +114,8 @@ export function drawCard(ctx, gift, postcard) {
   label(ctx, gift.reference, center, 1869, 35, gold);
   ctx.restore();
   const url = publicUrl(gift.url);
-  if (url) {
-    drawQr(ctx, url, width - 320, height - 277);
+  if (url && qr) {
+    ctx.drawImage(qr, width - 320, height - 277, 182, 182);
     label(ctx, '重温礼物', width - 229, height - 74, 26, cream, chinese);
   }
   ctx.textAlign = 'left';
@@ -151,6 +154,7 @@ export async function makeCard(gift, postcardUrl) {
   canvas.height = height;
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('当前设备无法绘制贺卡。');
-  drawCard(ctx, gift, await loadPostcard(postcardUrl));
+  const [postcard, qr] = await Promise.all([loadPostcard(postcardUrl), loadPostcard(qrUrl)]);
+  drawCard(ctx, gift, postcard, qr);
   return canvasBlob(canvas);
 }
