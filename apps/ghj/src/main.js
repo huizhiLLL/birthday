@@ -5,7 +5,7 @@ import '@fontsource/explora/latin-400.css';
 import '@fontsource/noto-serif-sc/400.css';
 import './style.css';
 import { gift, hasAge, publicUrl } from './config.js';
-import { createStory, clamp } from './story.js';
+import { createStory, clamp, lighthouseEntrance, litHoldDuration } from './story.js';
 import { composition, paintScene } from './scene.js';
 import { paintTide, tideSize } from './tide.js';
 import postcardUrl from './assets/coast/postcard.jpg?url';
@@ -84,13 +84,27 @@ function fillText() {
   const strings = {
     dedication, mark: config.initials, edition: `BIRTHDAY ${config.year}`,
     'outline-mark': config.initials,
-    'verse-lead': config.verseLead, strength: config.strength, 'verse-ref': config.reference,
+    'verse-lead': config.verseLead, 'verse-ref': config.reference,
     'age-old': hasAge(config.age) && config.age > 1 ? String(config.age - 1) : '',
     'age-new': hasAge(config.age) ? String(config.age) : '✧',
     'spoken-age': hasAge(config.age) ? `${config.age} 岁` : '',
     'card-title': `给${config.name}的生日贺卡`,
   };
   for (const [id, text] of Object.entries(strings)) $(id).textContent = text;
+  const word = document.createElement('span');
+  word.className = 'sr-only';
+  word.textContent = config.strength;
+  const letters = document.createElement('span');
+  letters.className = 'strength-letters';
+  letters.setAttribute('aria-hidden', 'true');
+  const glyphs = Array.from(config.strength);
+  letters.append(...glyphs.map((glyph, index) => {
+    const letter = document.createElement('span');
+    letter.textContent = glyph;
+    letter.style.setProperty('--letter-start', `${.18 + .96 * index / Math.max(1, glyphs.length - 1)}s`);
+    return letter;
+  }));
+  $('strength').replaceChildren(word, letters);
   $('age').classList.toggle('age-unset', !hasAge(config.age));
   $('card-image').alt = `给${config.name}的竖版生日贺卡。金色灯塔照亮夜海，贺卡上有生日祝福和经文。`;
   for (const [id, lines] of [['thanks-copy', config.thanks], ['wish-copy', config.wish], ['sea-words', config.seaWords]]) {
@@ -227,7 +241,7 @@ function frame(now) {
   const dt = last ? (now - last) / 1000 : 0;
   last = now;
   worldTime += Math.min(dt, 0.1);
-  story.tick(dt);
+  story.tick(dt, reducedMotion);
   const { phase, elapsed, nightTime, light, pulse } = story.state;
   showPhase(phase);
   if (phase === 'intro') paintIntro(now, elapsed);
@@ -244,9 +258,14 @@ function frame(now) {
   }
   const level = Math.round(clamp(light) * 100) / 100;
   const flash = reducedMotion ? 0 : Math.round(pulse * 20) / 20;
+  const atNight = phase === 'night' || phase === 'lighting';
+  const reveal = atNight && !reducedMotion ? lighthouseEntrance(nightTime) : 1;
+  const litOrbit = phase === 'lit' ? clamp(elapsed / litHoldDuration) : atNight || phase === 'intro' ? null : 1;
+  const beacon = $('beacon');
+  if (atNight && beacon.disabled !== (reveal < 1)) beacon.disabled = reveal < 1;
   const changed = level !== lastLight || flash !== lastPulse;
   if (changed || (phase !== 'intro' && phase !== 'card' && !reducedMotion && now - renderedAt > 31)) {
-    const view = { light: level, time: reducedMotion ? 0 : worldTime, pulse: flash, motion: !reducedMotion };
+    const view = { light: level, time: reducedMotion ? 0 : worldTime, motion: !reducedMotion, reveal, litOrbit };
     let marker;
     if (coast) {
       try { marker = coast.render(view); } catch (error) {

@@ -1,9 +1,17 @@
-export const phases = ['intro', 'night', 'lighting', 'strength', 'verse', 'thanks', 'age', 'wish', 'card'];
-const automatic = { intro: [3.4, 'night'], strength: [2.4, 'verse'] };
+export const phases = ['intro', 'night', 'lighting', 'lit', 'strength', 'verse', 'thanks', 'age', 'wish', 'card'];
+export const litHoldDuration = 2;
+const automatic = { intro: [3.4, 'night'], lit: [litHoldDuration, 'strength'], strength: [2.4, 'verse'] };
 const nightPhases = ['night', 'lighting'];
-const fadeInTime = 1.1;
+const entranceStart = 1.18;
+const entranceDuration = 1.18;
+const autoLightDelay = 5;
 const minimumLightingTime = 4.4;
 export const clamp = value => Math.max(0, Math.min(1, value));
+
+export function lighthouseEntrance(nightTime) {
+  const progress = clamp((nightTime - entranceStart) / entranceDuration);
+  return progress * progress * (3 - 2 * progress);
+}
 
 export function createStory() {
   let state;
@@ -24,23 +32,26 @@ export function createStory() {
     return true;
   }
 
-  function tick(seconds) {
+  function tick(seconds, reducedMotion = false) {
     const delta = Math.max(0, Math.min(seconds, 0.1)) * speed;
     state.elapsed += delta;
     state.pulse = Math.max(0, state.pulse - delta * 1.35);
     if (nightPhases.includes(state.phase)) {
+      const autoLightStart = autoLightDelay + (reducedMotion ? 0 : entranceStart + entranceDuration);
+      const previousAutoTime = Math.max(0, state.nightTime - autoLightStart);
       state.nightTime += delta;
       if (override !== null) return;
-      state.goal += delta * 0.048;
+      const autoTime = Math.max(0, state.nightTime - autoLightStart);
+      state.goal += (autoTime - previousAutoTime) * 0.048;
       const progress = clamp(state.nightTime / minimumLightingTime);
       const ceiling = .69 * progress + .31 * Math.sqrt(progress);
       const target = Math.min(state.goal, 0.025 + ceiling * 0.995, 1.02);
       state.light += (target - state.light) * (1 - Math.exp(-delta * (2.7 + state.pulse * 5.4)));
-      if (state.phase === 'night' && state.nightTime >= fadeInTime + 2) {
+      if (state.phase === 'night' && autoTime > 0) {
         go('lighting');
         return;
       }
-      if (state.light >= 0.998) go('strength');
+      if (state.light >= 0.998) go('lit');
     } else if (automatic[state.phase] && state.elapsed >= automatic[state.phase][0]) {
       go(automatic[state.phase][1]);
     }

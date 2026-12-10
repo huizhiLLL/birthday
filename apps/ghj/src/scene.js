@@ -138,7 +138,7 @@ function beam(ctx, w, wX, y, light, time) {
   ctx.restore();
 }
 
-function lighthouse(ctx, { x, scale, baseline }, light, pulse) {
+function lighthouse(ctx, { x, scale, baseline }, light, reveal) {
   ctx.save();
   ctx.translate(x, baseline);
   ctx.scale(scale, scale);
@@ -153,6 +153,7 @@ function lighthouse(ctx, { x, scale, baseline }, light, pulse) {
     polygon(ctx, rgba(c > 0.55 ? '144,154,145' : '2,13,22', 0.15 + c * light * 0.18),
       [[px, y], [px + c * 4.2, y - d * 1.4], [px + 2 * d, y + 0.45]]);
   }
+  ctx.globalAlpha = reveal;
   const wall = ctx.createLinearGradient(-6, 0, 6, 0);
   wall.addColorStop(0, '#152630');
   wall.addColorStop(0.56, rgb([63, 79, 79], [151, 149, 119], light));
@@ -171,17 +172,22 @@ function lighthouse(ctx, { x, scale, baseline }, light, pulse) {
   ctx.fillRect(-0.24, -50, 0.5, 2.5);
   ctx.fillStyle = rgba('255,238,192', 0.55 + light * 0.45);
   ctx.fillRect(-1.8, -40, 3.6, 1.8);
-  glow(ctx, 0, -39, 10 + light * 15 + pulse * 15, '255,185,90', 0.35 + light * 0.36 + pulse * 0.43, 0.83);
+  glow(ctx, 0, -39, 10 + light * 15, '255,185,90', 0.35 + light * 0.36, 0.83);
   glow(ctx, 0, -39, 3 + light * 3, '255,235,175', 0.56 + light * 0.35, 0.76);
   ctx.restore();
 }
 
-export function paintScene(ctx, w, h, { light = 0, time = 0, pulse = 0, card = false } = {}) {
+export function paintScene(ctx, w, h, { light = 0, time = 0, card = false, reveal = 1 } = {}) {
   const layout = composition(w, h, card);
   sky(ctx, w, h, layout.horizon, layout.x, light, time);
   sea(ctx, w, h, layout.horizon, layout.x, light, time);
-  beam(ctx, w, layout.x, layout.lampY, light, time);
-  glow(ctx, layout.x, layout.lampY, layout.scale * (20 + light * 18 + pulse * 15), '248,180,100', 0.17 + light * 0.23 + pulse * 0.30, 0.76);
-  lighthouse(ctx, layout, light, pulse);
+  if (reveal > 0) {
+    ctx.save();
+    ctx.globalAlpha = reveal * reveal;
+    beam(ctx, w, layout.x, layout.lampY, light, time);
+    glow(ctx, layout.x, layout.lampY, layout.scale * (20 + light * 18), '248,180,100', 0.17 + light * 0.23, 0.76);
+    ctx.restore();
+  }
+  lighthouse(ctx, layout, light, reveal);
   return layout;
 }

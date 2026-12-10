@@ -2,7 +2,7 @@ import { validateGift } from './config.js';
 import { phases } from './story.js';
 import './debug.css';
 
-const titles = ['P0–P1 · 涨潮', 'P2 · 夜海', 'P3 · 点灯', 'P4 · Strength', 'P4–P5 · 经文', 'P5 · 回望', 'P5 · 年龄', 'P5 · 祝福', 'P6 · 贺卡'];
+const titles = ['P0–P1 · 涨潮', 'P2 · 夜海', 'P3 · 点灯', 'P3 · 亮灯停留', 'P4 · Strength', 'P4–P5 · 经文', 'P5 · 回望', 'P5 · 年龄', 'P5 · 祝福', 'P6 · 贺卡'];
 
 export function attachDebug({ story, go, getConfig, setConfig }) {
   const panel = document.createElement('details');
