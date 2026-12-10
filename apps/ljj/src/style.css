@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Tsanger JinKai 04";
+  src: url('/src/fonts/tsanger-jinkai04-w03.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --paper: #f7efdb;
@@ -7,7 +15,7 @@
   --clay: #8a4d36;
   --rule: #b6a382;
   --serif: "Cormorant Garamond", Georgia, serif;
-  --han: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+  --han: "Tsanger JinKai 04", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
   background: var(--linen);
   color: var(--ink);
   font: 16px/1.65 var(--han);
