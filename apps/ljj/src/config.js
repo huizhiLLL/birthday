@@ -1,10 +1,10 @@
 export const gift = {
   name: 'Jiajin',
   initials: 'LJJ',
-  age: null, // 确定后填写整数，例如 22。
+  age: 21,
   year: 2026,
   sender: '会枝',
-  url: '', // 填入公开 HTTPS 地址后，贺卡才会印上回访二维码。
+  url: 'https://jiajin.huizhi.ink/',
   thanks: [
     '那次我在群里问球拍怎么选，你把多的一支直接送给了我。后来一起打球，你又顺手帮我换了新的手胶。',
     '也许对你来说只是举手之劳，我却到现在还记得。谢谢你，也谢谢你总是这么自然地对人好。',

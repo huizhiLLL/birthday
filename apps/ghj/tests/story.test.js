@@ -61,8 +61,8 @@ test('调试可以锁定光照并恢复自动播放', () => {
 
 test('部署配置不接受本地地址、示例域名或伪造年龄', () => {
   assert.equal(validateGift(gift), gift);
-  assert.equal(gift.age, null);
-  assert.equal(gift.url, '');
+  const draft = { ...gift, age: null, url: '' };
+  assert.equal(validateGift(draft), draft);
   for (const url of ['http://github.com/', 'https://127.0.0.1/', 'https://localhost/', 'https://example.org./', 'https://user@github.com/']) {
     assert.equal(publicUrl(url), '');
   }
