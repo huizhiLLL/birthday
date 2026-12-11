@@ -210,13 +210,15 @@ main::before {
 main:is([data-phase='strength'], [data-phase='verse'], [data-phase='thanks'], [data-phase='age'], [data-phase='wish'], .card-opening)::before { opacity: 1; }
 .reading-inner { max-width: 600px; width: 100%; text-shadow: 0 1px 3px #07121be8, 0 3px 14px #07121b9c; animation: emerge 800ms both; }
 @keyframes emerge { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
-.age .continue { animation: ring-in calc(.4s / var(--story-speed, 1)) calc(1.65s / var(--story-speed, 1)) both; }
 .reading .eyebrow { color: #f5d9a3; }
 .reading-copy { margin-top: clamp(17px, 3vh, 31px); font: 400 clamp(17px, 4.4vw, 23px)/1.9 'Tsanger JinKai 04', var(--han-serif); letter-spacing: .065em; text-wrap: pretty; }
 .reading-copy p { white-space: pre-line; }
 .reading-copy p + p { margin-top: .75em; }
 @media (prefers-reduced-motion: no-preference) {
-  .reading { --glyph-duration: .52s; }
+  .reading {
+    --glyph-duration: .52s;
+    --copy-reveal-end: calc((var(--last-glyph-start, 0ms) + var(--glyph-duration)) / var(--story-speed, 1));
+  }
   .reading-glyph {
     animation: reading-glyph-in calc(var(--glyph-duration) / var(--story-speed, 1)) ease-out calc(var(--glyph-start) / var(--story-speed, 1)) both;
   }
@@ -251,11 +253,14 @@ main:is([data-phase='strength'], [data-phase='verse'], [data-phase='thanks'], [d
 .continue:focus-visible { outline: none; }
 .continue:focus-visible span { outline: 1px solid var(--gold); outline-offset: 5px; }
 @media (prefers-reduced-motion: no-preference) {
-  .reading:not(.age, .strength-only) .continue span {
-    animation: guide-in .38s ease-out both;
+  .scripture { --continue-delay: var(--verse-reveal); }
+  #thanks { --continue-delay: max(.8s, var(--copy-reveal-end)); }
+  .age { --continue-delay: max(.8s, calc(var(--age-reveal) + var(--age-duration))); }
+  #wish { --continue-delay: max(.8s, calc(var(--birthday-start) + var(--birthday-duration))); }
+  .reading:not(.strength-only) .continue {
+    animation: ring-in .38s ease-out var(--continue-delay) both;
   }
 }
-@keyframes guide-in { from { opacity: 0; } to { opacity: 1; } }
 .card-actions :is(a, button):hover, .raw-bar button:hover { color: #fff0ce; border-color: currentColor; }
 .scripture .reading-inner { animation: none; translate: 0 clamp(-58px, -6vh, -19px); }
 .scripture blockquote { font: 500 clamp(22px, 5.6vw, 38px)/1.1 var(--latin); }
@@ -272,10 +277,15 @@ main:is([data-phase='strength'], [data-phase='verse'], [data-phase='thanks'], [d
 }
 .verse-period { font-size: clamp(22px, 5vw, 40px); position: absolute; margin: .55em 0 0 .03em; color: #f1dab2; }
 .verse-ref { margin-top: 25px; font: 500 16px var(--latin); letter-spacing: .14em; }
-.scripture :is(.verse-lead, .verse-period, .verse-ref, .continue) { transition: opacity 1s, visibility 1s; }
+.scripture { --verse-reveal: 1s; }
+.scripture :is(.verse-lead, .verse-period, .verse-ref) { transition: opacity var(--verse-reveal), visibility var(--verse-reveal); }
 .strength-only :is(.verse-lead, .verse-period, .verse-ref, .continue) { opacity: 0; visibility: hidden; transition: none; }
-.age-number {
+.age {
   --age-reveal: calc(.78s / var(--story-speed, 1));
+  --age-duration: calc(1.16s / var(--story-speed, 1));
+}
+.age-unset { --age-reveal: 0s; }
+.age-number {
   position: relative;
   display: grid;
   place-items: center;
@@ -287,8 +297,8 @@ main:is([data-phase='strength'], [data-phase='verse'], [data-phase='thanks'], [d
 }
 .age-number span { position: relative; grid-area: 1/1; }
 #age-old { color: #b6c7cb; animation: age-out calc(.9s / var(--story-speed, 1)) both; }
-#age-new { color: #ffe1a8; animation: age-in calc(1.16s / var(--story-speed, 1)) var(--age-reveal) both; }
-.age-unset #age-new { font-size: .72em; animation-delay: 0s; }
+#age-new { color: #ffe1a8; animation: age-in var(--age-duration) var(--age-reveal) both; }
+.age-unset #age-new { font-size: .72em; }
 .age-unset .age-celebration { display: none; }
 .age-celebration {
   position: absolute;
@@ -342,9 +352,12 @@ main:is([data-phase='strength'], [data-phase='verse'], [data-phase='thanks'], [d
 }
 .birthday { font: 400 clamp(49px, 14vw, 90px)/1.08 var(--script); margin-top: clamp(11px, 2vh, 22px); color: var(--gold); }
 @media (prefers-reduced-motion: no-preference) {
+  #wish {
+    --birthday-start: calc(var(--copy-reveal-end) + .2s / var(--story-speed, 1));
+    --birthday-duration: calc(1.15s / var(--story-speed, 1));
+  }
   .birthday {
-    animation: birthday-reveal calc(1.15s / var(--story-speed, 1)) ease-out
-      calc((var(--last-glyph-start, 0ms) + var(--glyph-duration) + .2s) / var(--story-speed, 1)) both;
+    animation: birthday-reveal var(--birthday-duration) ease-out var(--birthday-start) both;
   }
   @keyframes birthday-reveal {
     from { opacity: 0; transform: translateY(8px); text-shadow: 0 0 12px #f4c77499; }

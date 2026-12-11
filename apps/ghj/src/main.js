@@ -152,7 +152,7 @@ function fillText() {
       paragraph.append(spoken, visual);
       return paragraph;
     }));
-    if (id === 'wish-copy') $('wish').style.setProperty('--last-glyph-start', `${lastGlyphStart}ms`);
+    $(id).closest('.reading').style.setProperty('--last-glyph-start', `${lastGlyphStart}ms`);
   }
   $('sea-words').replaceChildren(...config.seaWords.map(text => {
     const word = document.createElement('span');
@@ -386,7 +386,7 @@ $('beacon').addEventListener('click', () => story.tap());
 root.querySelectorAll('[data-next]').forEach(button => {
   let leaving = false;
   button.addEventListener('click', async () => {
-    if (leaving) return;
+    if (leaving || getComputedStyle(button).visibility !== 'visible') return;
     const target = button.dataset.next;
     if (target === 'card' || reducedMotion || !button.animate) {
       if (story.next(target)) showPhase(story.state.phase);
