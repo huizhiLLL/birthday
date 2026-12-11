@@ -16,7 +16,7 @@ export const gift = Object.freeze({
     '愿神在新的一岁里继续带领你，\n赐你前行的力量，也赐你安息的平安。',
     '愿忙碌之外仍有喜乐，\n平凡之中亦有恩典。',
   ],
-  sender: '会枝',
+  sender: 'by huizhiLLL',
   seaWords: ['paper', 'proposal', 'defense', 'pressure'],
 });
 
