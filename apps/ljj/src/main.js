@@ -47,6 +47,7 @@ app.innerHTML = `<div class="postcard">
       <button type="button" class="card-retry" hidden>再试一次</button>
     </div>
     <div class="save-tools" hidden>
+      <span>长按即可保存</span>
       <a class="download">下载</a>
     </div>
   </div>

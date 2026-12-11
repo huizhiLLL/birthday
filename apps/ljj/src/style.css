@@ -214,7 +214,7 @@ html:has(.keepsake[open]) { overflow: hidden; }
 .card-print { aspect-ratio: 3 / 4; border: 1px solid var(--rule); background: var(--paper); display: grid; justify-items: center; align-content: center; }
 .card-image { display: block; width: 100%; height: auto; user-select: auto; -webkit-touch-callout: default; }
 .card-status { padding-inline: 14px; margin: 0 0 10px; }
-.save-tools { display: flex; justify-content: flex-end; margin-top: 8px; font-size: .82rem; }
+.save-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: .82rem; }
 .download { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--clay); white-space: nowrap; text-underline-offset: .27em; }
 
 @media (min-width: 700px) {
