@@ -21,13 +21,16 @@ app.innerHTML = `<div class="postcard">
   </div>
   <footer class="route-bar">
     <ol class="route-index" aria-label="旅程进度"></ol>
-    <button class="advance" type="button">
-      <span></span>
-      <svg class="advance-icon" aria-hidden="true" viewBox="0 0 24 16" width="24" height="16">
-        <path class="advance-arrow" d="M1 8h20m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-        <g class="advance-dots" fill="currentColor"><circle cx="5" cy="8" r="1.25"/><circle cx="12" cy="8" r="1.25"/><circle cx="19" cy="8" r="1.25"/></g>
-      </svg>
-    </button>
+    <div class="route-actions">
+      <button class="replay" type="button" hidden>重温</button>
+      <button class="advance" type="button">
+        <span></span>
+        <svg class="advance-icon" aria-hidden="true" viewBox="0 0 24 16" width="24" height="16">
+          <path class="advance-arrow" d="M1 8h20m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <g class="advance-dots" fill="currentColor"><circle cx="5" cy="8" r="1.25"/><circle cx="12" cy="8" r="1.25"/><circle cx="19" cy="8" r="1.25"/></g>
+        </svg>
+      </button>
+    </div>
   </footer>
 </div>
 <dialog class="keepsake" aria-labelledby="keepsake-title">
@@ -44,8 +47,7 @@ app.innerHTML = `<div class="postcard">
       <button type="button" class="card-retry" hidden>再试一次</button>
     </div>
     <div class="save-tools" hidden>
-      <p>长按上方原图即可保存。</p>
-      <a class="download">下载 PNG <span aria-hidden="true">↓</span></a>
+      <a class="download">下载</a>
     </div>
   </div>
 </dialog>`;
@@ -55,6 +57,7 @@ const postcard = select('.postcard');
 const chapter = select('.chapter');
 const landscape = select('.landscape');
 const advance = select('.advance');
+const replay = select('.replay');
 const keepsake = select('.keepsake');
 const progress = select('.route-index');
 const cardImage = select('.card-image');
@@ -71,11 +74,12 @@ let lastAdvance = -Infinity;
 let autoTimer;
 let allowAutoplay = true;
 let openingActive = !(import.meta.env.DEV && new URLSearchParams(location.search).has('stage'));
-let cardPending = false;
+let keepsakeViewed = false;
+let cardPending = null;
 let cardUrl = '';
 
 const steps = [
-  { label: '生日来信', title: '沿着小路，向前', subtitle: '轻推一下，沿着路出发。', action: '轻推前行' },
+  { label: '生日来信', title: '沿着小路，向前', subtitle: '轻推一下，沿着路出发', action: '轻推前行' },
   { label: '感谢', title: '有些小事，我还记得', body: gift.thanks, action: '轻推前行' },
   { label: '爱的源头', title: gift.verse, body: [gift.verseLead], action: '轻推前行', verse: true },
   { label: '新的路标', title: '新的一岁', body: [gift.milestone], action: '轻推前行', milestone: true },
@@ -119,6 +123,7 @@ function renderChapter(animate = false) {
   }
   if (step.subtitle) chapter.append(element('p', 'subtitle', step.subtitle));
   for (const paragraph of step.body ?? []) chapter.append(element('p', 'note', paragraph));
+  if (step.body === gift.blessing) chapter.append(element('p', 'birthday-wish', gift.birthdayWish));
   for (const [i, marker] of markers.entries()) {
     if (i === stage) marker.setAttribute('aria-current', 'step');
     else marker.removeAttribute('aria-current');
@@ -126,25 +131,33 @@ function renderChapter(animate = false) {
   }
   advance.firstElementChild.textContent = step.action;
   advance.removeAttribute('aria-disabled');
-  if (animate && chapter.animate) {
-    const reveal = revealChapterLines(chapter, speed);
-    if (reveal) {
-      chapterReveal = reveal;
-      advance.setAttribute('aria-disabled', 'true');
-      const unlock = () => {
-        if (chapterReveal !== reveal) return;
-        chapterReveal = null;
-        advance.removeAttribute('aria-disabled');
-        scheduleAutoAdvance();
-      };
-      reveal.finished.then(unlock, unlock);
-    }
-  }
+  replay.hidden = stage !== 4 || !keepsakeViewed;
+  if (animate) startChapterReveal();
 }
 
-async function prepareCard() {
-  if (cardPending || cardUrl) return;
-  cardPending = true;
+function startChapterReveal() {
+  const reveal = chapter.animate ? revealChapterLines(chapter, speed) : null;
+  if (!reveal) return;
+  chapterReveal = reveal;
+  advance.setAttribute('aria-disabled', 'true');
+  const unlock = () => {
+    if (chapterReveal !== reveal) return;
+    chapterReveal = null;
+    if (!movement) advance.removeAttribute('aria-disabled');
+    scheduleAutoAdvance();
+  };
+  reveal.finished.then(unlock, unlock);
+}
+
+function prepareCard() {
+  if (cardUrl) return Promise.resolve();
+  if (!cardPending) {
+    cardPending = drawKeepsake().finally(() => { cardPending = null; });
+  }
+  return cardPending;
+}
+
+async function drawKeepsake() {
   cardRetry.hidden = true;
   cardStatus.hidden = false;
   cardStatus.textContent = '正在绘制纪念卡…';
@@ -157,6 +170,7 @@ async function prepareCard() {
       cardImage.onerror = () => reject(new Error('原图打开失败。'));
       cardImage.src = source;
     });
+    if (cardImage.decode) await cardImage.decode();
     cardImage.hidden = false;
     const link = select('.download');
     cardUrl = URL.createObjectURL(blob);
@@ -165,11 +179,14 @@ async function prepareCard() {
     saveTools.hidden = false;
     cardStatus.hidden = true;
   } catch {
-    cardStatus.textContent = '暂时没能打开纪念卡。';
+    cardStatus.textContent = '暂时没能打开纪念卡';
     cardRetry.hidden = false;
-  } finally {
-    cardPending = false;
   }
+}
+
+async function openKeepsake() {
+  await prepareCard();
+  if (stage === 5 && !keepsake.open) keepsake.showModal();
 }
 
 function clearAutoAdvance() {
@@ -179,6 +196,7 @@ function clearAutoAdvance() {
 function scheduleAutoAdvance() {
   clearAutoAdvance();
   if (!allowAutoplay || openingActive || document.hidden || stage === 5 || movement || chapterReveal) return;
+  if (stage > 0) void prepareCard();
   autoTimer = window.setTimeout(() => advanceOne(), 5000);
 }
 
@@ -188,16 +206,44 @@ function finish(to, animate = false, autoplay = true) {
   stopChapterReveal();
   allowAutoplay = autoplay;
   stage = to;
-  postcard.classList.remove('is-travelling');
+  postcard.classList.remove('is-travelling', 'is-entering');
   art.arrived(stage);
   renderChapter(animate);
   if (stage === 5 && !keepsake.open) {
-    keepsake.showModal();
-    void prepareCard();
+    void openKeepsake();
   } else if (stage !== 5 && keepsake.open) {
     keepsake.close();
   }
   scheduleAutoAdvance();
+}
+
+function enterScene() {
+  openingActive = false;
+  if (stage !== 0 || motion.matches || document.hidden) {
+    scheduleAutoAdvance();
+    return;
+  }
+  const duration = 2400 / speed;
+  const started = performance.now();
+  postcard.style.setProperty('--entry-duration', `${duration}ms`);
+  postcard.classList.add('is-entering');
+  advance.setAttribute('aria-disabled', 'true');
+  art.enter(0);
+  startChapterReveal();
+  movement = { to: 0, frame: 0 };
+  const frame = now => {
+    const t = Math.min(1, (now - started) / duration);
+    art.enter(t);
+    if (t < 1) {
+      movement.frame = requestAnimationFrame(frame);
+      return;
+    }
+    movement = null;
+    postcard.classList.remove('is-entering');
+    if (!chapterReveal) advance.removeAttribute('aria-disabled');
+    scheduleAutoAdvance();
+  };
+  movement.frame = requestAnimationFrame(frame);
 }
 
 function advanceOne({ instant = false } = {}) {
@@ -231,9 +277,18 @@ postcard.addEventListener('click', event => {
   if (window.getSelection()?.toString()) return;
   advanceOne({ instant: event.detail === 0 });
 });
+replay.addEventListener('click', event => {
+  event.stopPropagation();
+  openingActive = true;
+  finish(0);
+  playOpening(app, gift.openingName || gift.name, motion, enterScene);
+});
 cardRetry.addEventListener('click', prepareCard);
 keepsake.addEventListener('close', () => {
-  if (stage === 5 && !keepsake.open) finish(4, false, false);
+  if (stage === 5 && !keepsake.open) {
+    keepsakeViewed = true;
+    finish(4, false, false);
+  }
 });
 
 // 横向轻推也可前进，纵向手势留给浏览器滚动。
@@ -256,7 +311,7 @@ function stopChapterReveal() {
   if (!chapterReveal) return;
   chapterReveal.cancel();
   chapterReveal = null;
-  advance.removeAttribute('aria-disabled');
+  if (!movement) advance.removeAttribute('aria-disabled');
 }
 
 function settleMovement() {
@@ -285,10 +340,7 @@ else if (motion.addListener) motion.addListener(onMotionChange);
 finish(0);
 
 if (openingActive) {
-  playOpening(app, gift.openingName || gift.name, motion, () => {
-    openingActive = false;
-    scheduleAutoAdvance();
-  });
+  playOpening(app, gift.openingName || gift.name, motion, enterScene);
 }
 
 if (import.meta.env.DEV) {

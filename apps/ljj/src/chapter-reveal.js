@@ -4,7 +4,9 @@ export function revealChapterLines(chapter, speed) {
   const rows = [];
   const range = document.createRange();
   const walker = document.createTreeWalker(chapter, NodeFilter.SHOW_TEXT);
+  const wish = chapter.querySelector('.birthday-wish');
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (wish?.contains(node)) continue;
     let offset = 0;
     for (const character of node.data) {
       const start = offset;
@@ -48,5 +50,19 @@ export function revealChapterLines(chapter, speed) {
       { clipPath: polygon(`${right}px`, top, bottom), offset: (start + duration) / total, easing: 'steps(1, end)' },
     ];
   });
-  return chapter.animate(frames, { delay: 120 / speed, duration: total / speed, fill: 'backwards' });
+  const body = chapter.animate(frames, { delay: 120 / speed, duration: total / speed, fill: 'backwards' });
+  if (!wish) return body;
+
+  const finale = wish.animate([
+    { opacity: 0, transform: 'translateY(7px)', textShadow: '0 0 0 transparent' },
+    { opacity: .86, textShadow: '0 0 .6em #e0b873', offset: .48 },
+    { opacity: 1, transform: 'translateY(0)', textShadow: '0 0 0 transparent' },
+  ], { delay: (total + 340) / speed, duration: 820 / speed, easing: 'cubic-bezier(.17, .65, .28, 1)', fill: 'backwards' });
+  return {
+    finished: Promise.all([body.finished, finale.finished]),
+    cancel() {
+      body.cancel();
+      finale.cancel();
+    },
+  };
 }

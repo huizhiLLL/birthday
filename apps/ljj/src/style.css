@@ -31,6 +31,7 @@ button:focus-visible, a:focus-visible { outline: 2px dashed var(--clay); outline
 
 .postcard {
   --gutter: clamp(18px, 5vw, 76px);
+  -webkit-tap-highlight-color: transparent;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100vh;
@@ -51,6 +52,11 @@ button:focus-visible, a:focus-visible { outline: 2px dashed var(--clay); outline
   pointer-events: none;
 }
 .masthead { min-height: 61px; padding-block: 7px; border-bottom: 1px solid var(--rule); }
+.is-entering .masthead { animation: masthead-entry calc(var(--entry-duration) * .38) ease-out both; }
+@keyframes masthead-entry {
+  0%, 18% { opacity: 0; transform: translateY(7px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
 .masthead > *, .route-bar > * { pointer-events: auto; }
 .recipient { font: italic clamp(1.55rem, 6vw, 2.2rem)/1.08 var(--serif); overflow-wrap: anywhere; }
 .edition { flex-shrink: 0; color: var(--clay); font: 600 .83rem/1.1 var(--serif); text-transform: uppercase; letter-spacing: .105em; }
@@ -65,9 +71,26 @@ button:focus-visible, a:focus-visible { outline: 2px dashed var(--clay); outline
 .eyebrow { margin: 0 0 8px; color: var(--clay); font: 400 .78rem/1.45 var(--han); letter-spacing: .14em; }
 .chapter-title { margin: 0 0 8px; font-size: clamp(1.55rem, 6vw, 2.7rem); font-weight: 400; line-height: 1.19; letter-spacing: .015em; text-wrap: balance; }
 .chapter[data-kind="opening"] .chapter-title { font-size: clamp(2rem, 8.2vw, 4rem); margin-block: 14px 10px; }
-.subtitle, .note { margin: 0; color: var(--soft-ink); font-size: clamp(.91rem, 3.9vw, 1.03rem); line-height: 1.72; overflow-wrap: break-word; }
+.subtitle, .note { margin: 0; color: var(--soft-ink); font-size: clamp(1rem, 4.2vw, 1.125rem); line-height: 1.72; overflow-wrap: break-word; }
 .note, .verse p { white-space: pre-line; }
 .note + .note { margin-top: .7em; }
+.birthday-wish {
+  width: fit-content;
+  margin: .46em 0 0;
+  color: var(--clay);
+  font-size: clamp(1.35rem, 5.6vw, 2.2rem);
+  line-height: 1.25;
+}
+.birthday-wish::before {
+  content: '';
+  display: inline-block;
+  width: .25em;
+  height: .25em;
+  margin: 0 .48em .16em .08em;
+  border: 1px solid #a67a44;
+  background: #edd29d;
+  transform: rotate(45deg);
+}
 .verse { margin: 0 0 9px; }
 .verse p { max-width: 14em; margin: 0; font: italic clamp(2.05rem, 8vw, 4.05rem)/1.05 var(--serif); }
 .verse cite { display: inline-block; margin-top: 9px; color: var(--clay); font: 600 1.12rem/1.1 var(--serif); }
@@ -95,11 +118,12 @@ button:focus-visible, a:focus-visible { outline: 2px dashed var(--clay); outline
 }
 
 .route-bar { min-height: 69px; }
+.route-actions { display: flex; align-items: center; gap: clamp(14px, 4vw, 26px); }
 .route-index { display: flex; gap: 8px; align-items: center; margin: 0; padding: 0; list-style: none; }
 .route-index li { width: 5px; height: 5px; overflow: hidden; border: 1px solid var(--paper); border-radius: 50%; color: transparent; white-space: nowrap; font-size: 1px; }
 .route-index li.passed { background: var(--paper); opacity: .65; }
 .route-index li[aria-current] { background: var(--paper); outline: 1px solid var(--paper); outline-offset: 2px; }
-.advance {
+.advance, .replay {
   display: inline-flex;
   align-items: center;
   gap: 11px;
@@ -114,7 +138,7 @@ button:focus-visible, a:focus-visible { outline: 2px dashed var(--clay); outline
   white-space: nowrap;
   cursor: inherit;
 }
-.advance:focus-visible { outline-color: var(--paper); }
+.advance:focus-visible, .replay:focus-visible { outline-color: var(--paper); }
 .advance-icon { flex: none; filter: drop-shadow(0 1px 1px #283221); }
 .advance-arrow, .advance-dots { transition: opacity 240ms ease; }
 .advance-dots, .is-travelling .advance-arrow { opacity: 0; }
@@ -152,6 +176,20 @@ html:has(.keepsake[open]) { overflow: hidden; }
   color: var(--ink);
 }
 .keepsake::backdrop { background: rgba(36, 48, 38, .64); }
+.keepsake[open] {
+  transform-origin: 50% 86%;
+  animation: present-keepsake 680ms cubic-bezier(.18, .72, .23, 1) both;
+}
+.keepsake[open]::backdrop { animation: keepsake-shade 520ms ease-out both; }
+@keyframes present-keepsake {
+  from { opacity: 0; transform: translateY(clamp(48px, 12vh, 110px)) rotate(-3deg) scale(.94); }
+  38% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes keepsake-shade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .keepsake-inner { padding: 12px 14px; }
 .keepsake-header, .card-print, .save-tools {
   width: min(100%, 345px);
@@ -176,8 +214,7 @@ html:has(.keepsake[open]) { overflow: hidden; }
 .card-print { aspect-ratio: 3 / 4; border: 1px solid var(--rule); background: var(--paper); display: grid; justify-items: center; align-content: center; }
 .card-image { display: block; width: 100%; height: auto; user-select: auto; -webkit-touch-callout: default; }
 .card-status { padding-inline: 14px; margin: 0 0 10px; }
-.save-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: .82rem; }
-.save-tools p { margin: 0; }
+.save-tools { display: flex; justify-content: flex-end; margin-top: 8px; font-size: .82rem; }
 .download { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--clay); white-space: nowrap; text-underline-offset: .27em; }
 
 @media (min-width: 700px) {
@@ -225,15 +262,21 @@ html:has(.keepsake[open]) { overflow: hidden; }
 .name-opening-art { width: min(83vw, 560px); margin-top: -4vh; }
 .name-opening-art svg { display: block; width: 100%; overflow: visible; }
 .name-opening-art path {
+  visibility: hidden;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.01;
   animation: write-name var(--duration) cubic-bezier(.33, .02, .65, .97) var(--start) forwards;
 }
-@keyframes write-name { to { stroke-dashoffset: 0; } }
+@keyframes write-name {
+  from { visibility: visible; stroke-dashoffset: 1.01; }
+  to { visibility: visible; stroke-dashoffset: 0; }
+}
 .name-opening-art p { margin: 0; text-align: center; font: italic clamp(3.1rem, 10vw, 7rem)/1 var(--serif); animation: name-in 1200ms ease both; }
 @keyframes name-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .name-opening-art path { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .name-opening-art path { visibility: visible; stroke-dashoffset: 0; }
+}
