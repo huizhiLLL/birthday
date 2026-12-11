@@ -108,7 +108,7 @@ export async function makeCard(gift, bike) {
     ])
     : Promise.resolve();
   const url = publicUrl(gift.url);
-  const artSource = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardArt(Boolean(bike)))}`;
+  const artSource = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardArt(Boolean(bike), gift.age))}`;
   const [art, qrImage] = await Promise.all([
     loadImage(artSource),
     url === 'https://jiajin.huizhi.ink/' ? loadImage(jiajinQr) : null,
