@@ -32,6 +32,8 @@ let introLeaving = false;
 let cardJob = 0;
 let cardUrl = '';
 let cardModule;
+let preparedCard;
+let wishFade;
 let coastLoad;
 let coast;
 let raf = 0;
@@ -47,6 +49,7 @@ let lastPulse = -1;
 
 const fontWarmup = document.fonts ? Promise.allSettled([
   document.fonts.load('500 100px "Cormorant Garamond"'),
+  document.fonts.load('500 148px "Birthday Lining Numerals"', '0123456789'),
   document.fonts.load('400 100px Gloock'),
   document.fonts.load('400 100px Explora'),
 ]) : Promise.resolve();
@@ -58,6 +61,20 @@ function warmCard() {
     throw error;
   });
   return cardModule;
+}
+
+function prepareCard() {
+  if (preparedCard?.config === config) return preparedCard.result;
+  const cardConfig = config;
+  const signatureFont = document.fonts?.load('400 42px "Noto Serif SC"', `重温礼物${cardConfig.sender}`).catch(() => {});
+  const result = Promise.all([warmCard(), fontWarmup, signatureFont])
+    .then(([module]) => module.makeCard(cardConfig, postcardUrl))
+    .catch(error => {
+      if (preparedCard?.result === result) preparedCard = undefined;
+      throw error;
+    });
+  preparedCard = { config: cardConfig, result };
+  return result;
 }
 
 function warmCoast() {
@@ -107,17 +124,47 @@ function fillText() {
   $('strength').replaceChildren(word, letters);
   $('age').classList.toggle('age-unset', !hasAge(config.age));
   $('card-image').alt = `给${config.name}的竖版生日贺卡。金色灯塔照亮夜海，贺卡上有生日祝福和经文。`;
-  for (const [id, lines] of [['thanks-copy', config.thanks], ['wish-copy', config.wish], ['sea-words', config.seaWords]]) {
-    $(id).replaceChildren(...lines.map(text => {
-      const node = document.createElement(id === 'sea-words' ? 'span' : 'p');
-      node.textContent = text;
-      return node;
+  for (const [id, paragraphs] of [['thanks-copy', config.thanks], ['wish-copy', config.wish]]) {
+    let delay = 320;
+    let lastGlyphStart = 0;
+    $(id).replaceChildren(...paragraphs.map(text => {
+      const paragraph = document.createElement('p');
+      const spoken = document.createElement('span');
+      spoken.className = 'sr-only';
+      spoken.textContent = text;
+      const visual = document.createElement('span');
+      visual.setAttribute('aria-hidden', 'true');
+      for (const character of text) {
+        if (!character.trim()) {
+          visual.append(character);
+          if (character === '\n') delay += 180;
+          continue;
+        }
+        const letter = document.createElement('span');
+        letter.className = 'reading-glyph';
+        letter.textContent = character;
+        letter.style.setProperty('--glyph-start', `${delay}ms`);
+        visual.append(letter);
+        lastGlyphStart = delay;
+        delay += 72;
+      }
+      delay += 240;
+      paragraph.append(spoken, visual);
+      return paragraph;
     }));
+    if (id === 'wish-copy') $('wish').style.setProperty('--last-glyph-start', `${lastGlyphStart}ms`);
   }
+  $('sea-words').replaceChildren(...config.seaWords.map(text => {
+    const word = document.createElement('span');
+    word.textContent = text;
+    return word;
+  }));
 }
 
 function resetCard() {
   cardJob++;
+  wishFade?.cancel();
+  wishFade = undefined;
   $('raw-view').hidden = true;
   document.body.classList.remove('image-open');
   $('experience').removeAttribute('inert');
@@ -136,25 +183,17 @@ function resetCard() {
 async function renderCard() {
   resetCard();
   const job = cardJob;
-  const figure = $('card-image').parentElement;
+  const image = $('card-image');
+  const figure = image.parentElement;
   figure.setAttribute('aria-busy', 'true');
   $('card-status').textContent = '正在绘制贺卡…';
   try {
-    const signatureFont = document.fonts?.load('400 42px "Noto Serif SC"', `重温礼物${config.sender}`).catch(() => {});
-    const [module] = await Promise.all([warmCard(), fontWarmup, signatureFont]);
-    if (job !== cardJob) return;
-    const png = await module.makeCard(config, postcardUrl);
+    const png = await prepareCard();
     if (job !== cardJob || story.state.phase !== 'card') return;
     cardUrl = URL.createObjectURL(png);
-    const probe = new Image();
-    await new Promise((resolve, reject) => {
-      probe.onload = resolve;
-      probe.onerror = reject;
-      probe.src = cardUrl;
-    });
-    if (job !== cardJob) return;
-    const image = $('card-image');
     image.src = cardUrl;
+    await image.decode();
+    if (job !== cardJob) return;
     image.hidden = false;
     $('save').download = `${config.initials}-Birthday-${config.year}.png`;
     $('save').href = cardUrl;
@@ -167,7 +206,33 @@ async function renderCard() {
     $('card-status').textContent = error.message?.includes('网址太长') ? error.message : '贺卡暂时无法生成，请重试。';
     $('retry').hidden = false;
   } finally {
-    if (job === cardJob) figure.setAttribute('aria-busy', 'false');
+    if (job === cardJob) {
+      figure.setAttribute('aria-busy', 'false');
+      await presentCard(job);
+    }
+  }
+}
+
+async function presentCard(job) {
+  const wish = $('wish');
+  if (wish.hidden) return;
+  const fade = reducedMotion ? null : wish.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: 220, easing: 'ease-out', fill: 'forwards',
+  });
+  wishFade = fade;
+  try {
+    if (fade) await fade.finished.catch(() => {});
+    if (job !== cardJob) return;
+    wish.hidden = true;
+    wish.inert = false;
+    root.classList.remove('card-opening');
+    document.body.dataset.phase = 'card';
+    $('card').hidden = false;
+    window.scrollTo(0, 0);
+    if (!document.activeElement?.closest('#dev-tools')) $('card-title').focus({ preventScroll: true });
+  } finally {
+    if (wishFade === fade) wishFade = undefined;
+    fade?.cancel();
   }
 }
 
@@ -176,11 +241,18 @@ function showPhase(phase, replay = false) {
   const previous = activePhase;
   const target = sectionFor[phase] ?? phase;
   const oldTarget = sectionFor[previous] ?? previous;
+  const cardOpening = phase === 'card' && !$('wish').hidden;
   introLeaving = !replay && target === 'night' && (previous === 'intro' || introLeaving);
   root.classList.toggle('intro-leaving', introLeaving);
+  root.classList.toggle('card-opening', cardOpening);
   root.dataset.phase = phase;
-  document.body.dataset.phase = phase;
+  document.body.dataset.phase = cardOpening ? 'wish' : phase;
   for (const id of sections) $(id).hidden = id !== target && !(id === 'intro' && introLeaving);
+  $('wish').inert = cardOpening;
+  if (cardOpening) {
+    $('wish').hidden = false;
+    $('card').hidden = true;
+  }
   $('intro').toggleAttribute('inert', phase !== 'intro');
   $('intro').setAttribute('aria-hidden', String(phase !== 'intro'));
   activePhase = phase;
@@ -197,17 +269,18 @@ function showPhase(phase, replay = false) {
     warmCoast();
   }
   if (previous === 'card') resetCard();
+  if (phase === 'wish') prepareCard().catch(() => {});
   if (phase === 'card') renderCard();
-  if (replay && target === oldTarget) {
+  if (replay && target === oldTarget && !cardOpening) {
     const section = $(target);
     section.hidden = true;
     void section.offsetWidth;
     section.hidden = false;
   }
-  if (oldTarget !== target) window.scrollTo(0, 0);
+  if (oldTarget !== target && !cardOpening) window.scrollTo(0, 0);
   const focus = headingFor[phase];
   const debugHasFocus = import.meta.env.DEV && document.activeElement?.closest('#dev-tools');
-  if (focus && (oldTarget !== target || replay) && !debugHasFocus) {
+  if (focus && (oldTarget !== target || replay) && !debugHasFocus && !cardOpening) {
     $(focus).focus({ preventScroll: true });
   }
 }
@@ -310,9 +383,30 @@ document.addEventListener('visibilitychange', () => {
   } else if (!raf) raf = requestAnimationFrame(frame);
 });
 $('beacon').addEventListener('click', () => story.tap());
-root.querySelectorAll('[data-next]').forEach(button => button.addEventListener('click', () => {
-  if (story.next(button.dataset.next)) showPhase(story.state.phase);
-}));
+root.querySelectorAll('[data-next]').forEach(button => {
+  let leaving = false;
+  button.addEventListener('click', async () => {
+    if (leaving) return;
+    const target = button.dataset.next;
+    if (target === 'card' || reducedMotion || !button.animate) {
+      if (story.next(target)) showPhase(story.state.phase);
+      return;
+    }
+
+    const chapter = story.state;
+    leaving = true;
+    const fade = button.firstElementChild.animate([{ opacity: 0 }], {
+      duration: 160, easing: 'ease-out', fill: 'forwards',
+    });
+    try {
+      await fade.finished;
+      if (story.state === chapter && story.next(target)) showPhase(story.state.phase);
+    } finally {
+      fade.cancel();
+      leaving = false;
+    }
+  });
+});
 $('restart').addEventListener('click', () => {
   story.go('intro');
   showPhase('intro');
@@ -351,6 +445,7 @@ if (import.meta.env.DEV) {
     setConfig(next) {
       config = next;
       fillText();
+      if (story.state.phase === 'wish') prepareCard().catch(() => {});
       if (story.state.phase === 'card') renderCard();
     },
   }));

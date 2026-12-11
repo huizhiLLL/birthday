@@ -100,7 +100,11 @@ export function drawCard(ctx, gift, postcard, qr) {
   label(ctx, 'Happy', center, 456, 242, gold, script);
   label(ctx, 'Birthday', center, 678, 156, cream, display);
   const showAge = hasAge(gift.age);
-  if (showAge) label(ctx, String(gift.age), center, 844, 148, gold, display);
+  if (showAge) {
+    ctx.font = `500 148px "Birthday Lining Numerals", ${serif}`;
+    ctx.fillStyle = gold;
+    ctx.fillText(String(gift.age), center, 844);
+  }
   label(ctx, `${gift.initials}   ·   ${gift.year}`, center, showAge ? 889 : 765, 38, '#e5d7bc');
   const verse = `${gift.verseLead} ${gift.strength}.`;
   ctx.font = `55px ${serif}`;
